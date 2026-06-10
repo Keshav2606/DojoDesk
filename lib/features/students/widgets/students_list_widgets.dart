@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../dashboard/widgets/dojo_home_widgets.dart';
+import '../../training/models/training_models.dart';
 
 class StudentListHeader extends StatelessWidget {
   const StudentListHeader({super.key});
@@ -44,28 +45,29 @@ class StudentListHeader extends StatelessWidget {
             ],
           ),
         ),
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: DojoHomeColors.card,
-            border: Border.all(color: DojoHomeColors.cardBorder),
-          ),
-          child: const Icon(Icons.tune, color: DojoHomeColors.text, size: 19),
-        ),
       ],
     );
   }
 }
 
 class StudentSearchField extends StatelessWidget {
-  const StudentSearchField({super.key});
+  const StudentSearchField({
+    super.key,
+    required this.controller,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).extension<DojoTypography>()!;
     return TextField(
+      controller: controller,
+      onChanged: onChanged,
       style: type.control.copyWith(color: DojoHomeColors.text),
       decoration: InputDecoration(
         hintText: 'Search students...',
@@ -77,6 +79,17 @@ class StudentSearchField extends StatelessWidget {
           color: DojoHomeColors.gold,
           size: 19,
         ),
+        suffixIcon: controller.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Clear search',
+                onPressed: onClear,
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: DojoHomeColors.muted,
+                  size: 18,
+                ),
+              ),
         filled: true,
         fillColor: DojoHomeColors.card,
         contentPadding: const EdgeInsets.symmetric(
@@ -107,11 +120,13 @@ class StudentFilterRow extends StatelessWidget {
     super.key,
     required this.filters,
     required this.selectedIndex,
+    required this.onSelected,
     this.isBeltRow = false,
   });
 
   final List<String> filters;
   final int selectedIndex;
+  final ValueChanged<int> onSelected;
   final bool isBeltRow;
 
   @override
@@ -130,9 +145,13 @@ class StudentFilterRow extends StatelessWidget {
             label: label,
             selected: selected,
             dotColor: dotColor,
+            onTap: () => onSelected(index),
             selectedColor: isBeltRow
-                ? DojoHomeColors.grayWash
+                ? DojoHomeColors.gold.withValues(alpha: 0.18)
                 : DojoHomeColors.red,
+            selectedBorderColor: isBeltRow
+                ? DojoHomeColors.gold
+                : const Color(0xFFFF3B45),
           );
         },
       ),
@@ -143,7 +162,7 @@ class StudentFilterRow extends StatelessWidget {
 class StudentWarriorCard extends StatelessWidget {
   const StudentWarriorCard({super.key, required this.student});
 
-  final StudentListItem student;
+  final TrainingStudent student;
 
   @override
   Widget build(BuildContext context) {
@@ -171,32 +190,34 @@ class StudentWarriorCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  student.name,
+                  student.fullName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: type.cardTitle.copyWith(color: DojoHomeColors.text),
                 ),
                 const SizedBox(height: 6),
                 BeltMiniBadge(
-                  label: '${student.belt} Belt',
-                  belt: student.belt,
+                  label: '${displayBelt(student.currentBelt)} Belt',
+                  belt: displayBelt(student.currentBelt),
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        student.batch,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: type.cardMeta.copyWith(
-                          color: DojoHomeColors.muted,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
+                    // Expanded(
+                    //   child: Text(
+                    //     student.batchName,
+                    //     maxLines: 1,
+                    //     overflow: TextOverflow.ellipsis,
+                    //     style: type.cardMeta.copyWith(
+                    //       color: DojoHomeColors.muted,
+                    //     ),
+                    //   ),
+                    // ),
+                    // const SizedBox(width: 8),
                     Text(
-                      'Attendance ${student.attendance}%',
+                      student.guardianPhone == null
+                          ? student.studentCode
+                          : '${student.guardianPhone}',
                       style: type.cardMeta.copyWith(
                         color: const Color(0xFFF8EBCD),
                       ),
@@ -250,33 +271,24 @@ class StatusPill extends StatelessWidget {
       'Paid' => DojoHomeColors.green,
       'Due' => DojoHomeColors.gold,
       'Overdue' => const Color(0xFFFF5F83),
+      'active' => DojoHomeColors.green,
+      'inactive' => DojoHomeColors.muted,
+      'left' => DojoHomeColors.muted,
+      'suspended' => const Color(0xFFFF5F83),
       _ => DojoHomeColors.muted,
     };
+    final label = status.contains('_')
+        ? status.split('_').map(displayBelt).join(' ')
+        : displayBelt(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(status, style: type.badge.copyWith(color: color)),
+      child: Text(label, style: type.badge.copyWith(color: color)),
     );
   }
-}
-
-class StudentListItem {
-  const StudentListItem({
-    required this.name,
-    required this.belt,
-    required this.batch,
-    required this.attendance,
-    required this.status,
-  });
-
-  final String name;
-  final String belt;
-  final String batch;
-  final int attendance;
-  final String status;
 }
 
 class _FilterPill extends StatelessWidget {
@@ -284,46 +296,58 @@ class _FilterPill extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.selectedColor,
+    required this.selectedBorderColor,
+    required this.onTap,
     this.dotColor,
   });
 
   final String label;
   final bool selected;
   final Color selectedColor;
+  final Color selectedBorderColor;
+  final VoidCallback onTap;
   final Color? dotColor;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).extension<DojoTypography>()!;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-      decoration: BoxDecoration(
-        color: selected ? selectedColor : DojoHomeColors.card,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: selected
-              ? (selectedColor == DojoHomeColors.red
-                    ? const Color(0xFFFF3B45)
-                    : DojoHomeColors.muted.withValues(alpha: 0.55))
-              : DojoHomeColors.muted.withValues(alpha: 0.52),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (dotColor != null) ...[
-            Container(
-              height: 7,
-              width: 7,
-              decoration: BoxDecoration(
-                color: dotColor,
-                shape: BoxShape.circle,
-              ),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? selectedColor : DojoHomeColors.card,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: selected
+                  ? selectedBorderColor
+                  : DojoHomeColors.muted.withValues(alpha: 0.52),
             ),
-            const SizedBox(width: 7),
-          ],
-          Text(label, style: type.control.copyWith(color: DojoHomeColors.text)),
-        ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (dotColor != null) ...[
+                Container(
+                  height: 7,
+                  width: 7,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 7),
+              ],
+              Text(
+                label,
+                style: type.control.copyWith(color: DojoHomeColors.text),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -336,6 +360,7 @@ Color _beltAccent(String belt) {
     'Brown' => const Color(0xFFFFD65A),
     'Green' => const Color(0xFF39E6B1),
     'Orange' => const Color(0xFFFF872E),
+    'Black' => const Color(0xFFB7BFCC),
     'White' => DojoHomeColors.text,
     _ => DojoHomeColors.gold,
   };
@@ -349,6 +374,7 @@ Color _beltDotColor(String label) {
     'Blue' => const Color(0xFF8BC4FF),
     'Brown' => const Color(0xFFB17849),
     'Green' => const Color(0xFF39E6B1),
+    'Black' => const Color(0xFFB7BFCC),
     _ => const Color(0xFFDCE7F4),
   };
 }

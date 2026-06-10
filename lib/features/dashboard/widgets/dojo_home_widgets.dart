@@ -207,6 +207,7 @@ class DojoActionTile extends StatelessWidget {
     required this.subtitle,
     required this.color,
     this.iconBackground,
+    this.onTap,
   });
 
   final IconData icon;
@@ -214,41 +215,46 @@ class DojoActionTile extends StatelessWidget {
   final String subtitle;
   final Color color;
   final Color? iconBackground;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return DojoHomeCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          GlowIcon(
-            icon: icon,
-            color: color,
-            background: iconBackground,
-            size: 40,
-          ),
-          const Spacer(),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: DojoHomeColors.text,
-              fontWeight: FontWeight.w900,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: DojoHomeCard(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GlowIcon(
+              icon: icon,
+              color: color,
+              background: iconBackground,
+              size: 40,
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: DojoHomeColors.muted,
-              fontWeight: FontWeight.w700,
+            const Spacer(),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: DojoHomeColors.text,
+                fontWeight: FontWeight.w900,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 3),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: DojoHomeColors.muted,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

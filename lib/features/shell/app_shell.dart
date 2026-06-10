@@ -18,16 +18,16 @@ class AppShell extends ConsumerWidget {
 
   static const _mobileItems = <_NavItem>[
     _NavItem('Dojo', Icons.home_outlined, Icons.home),
+    _NavItem('Batches', Icons.calendar_month_outlined, Icons.calendar_month),
     _NavItem('Students', Icons.groups_2_outlined, Icons.groups_2),
     _NavItem('Attendance', Icons.fact_check_outlined, Icons.fact_check),
     _NavItem('Fees', Icons.receipt_long_outlined, Icons.receipt_long),
-    _NavItem('More', Icons.grid_view_outlined, Icons.grid_view),
   ];
 
   static const _wideItems = <_NavItem>[
     _NavItem('Dojo Dashboard', Icons.home_outlined, Icons.home),
-    _NavItem('Students', Icons.groups_2_outlined, Icons.groups_2),
     _NavItem('Batches', Icons.calendar_month_outlined, Icons.calendar_month),
+    _NavItem('Students', Icons.groups_2_outlined, Icons.groups_2),
     _NavItem('Attendance', Icons.fact_check_outlined, Icons.fact_check),
     _NavItem('Fees', Icons.receipt_long_outlined, Icons.receipt_long),
     _NavItem('Belt Exams', Icons.military_tech_outlined, Icons.military_tech),
@@ -155,18 +155,18 @@ class _WideShell extends ConsumerWidget {
 Widget _mobileScreenFor(int index) {
   return switch (index) {
     0 => const DojoDashboardScreen(),
-    1 => const StudentsScreen(),
-    2 => const AttendanceScreen(),
-    3 => const FeesScreen(),
-    _ => const MoreScreen(),
+    1 => const BatchListScreen(),
+    2 => const StudentsScreen(),
+    3 => const AttendanceScreen(),
+    _ => const FeesScreen(),
   };
 }
 
 Widget _wideScreenFor(int index) {
   return switch (index) {
     0 => const DojoDashboardScreen(),
-    1 => const StudentsScreen(),
-    2 => const BatchListScreen(),
+    1 => const BatchListScreen(),
+    2 => const StudentsScreen(),
     3 => const AttendanceScreen(),
     4 => const FeesScreen(),
     5 => const BeltExamsScreen(),

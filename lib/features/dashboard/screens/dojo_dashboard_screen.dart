@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/app_state.dart';
+import '../../auth/controllers/auth_controller.dart';
+import '../../training/controllers/dojo_training_controller.dart';
+import '../../training/models/training_models.dart';
 import '../widgets/dojo_home_widgets.dart';
 
 class DojoDashboardScreen extends StatelessWidget {
@@ -19,38 +24,21 @@ class DojoDashboardScreen extends StatelessWidget {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 22),
                   sliver: SliverList.list(
-                    children: const [
-                      _HomeHeader(),
-                      SizedBox(height: 18),
-                      _StatScroller(),
-                      SizedBox(height: 22),
+                    children: [
+                      const _HomeHeader(),
+                      const SizedBox(height: 18),
+                      const _StatScroller(),
+                      const SizedBox(height: 22),
                       DojoHomeSectionHeader(
                         title: 'Quick Actions',
                         showAccent: true,
                       ),
-                      SizedBox(height: 12),
-                      _QuickActionsGrid(),
-                      SizedBox(height: 20),
-                      DojoHomeSectionHeader(
-                        title: 'Today at the Dojo',
-                        trailing: '2 upcoming',
-                      ),
-                      SizedBox(height: 12),
-                      DojoScheduleTile(
-                        time: '5:30 PM',
-                        title: 'Evening Kumite Batch',
-                        students: '18 students',
-                        highlight: true,
-                      ),
-                      SizedBox(height: 10),
-                      DojoScheduleTile(
-                        time: '7:00 PM',
-                        title: 'Beginner Kyu Batch',
-                        students: '12 students',
-                        highlight: false,
-                      ),
-                      SizedBox(height: 18),
-                      _DueFeesAlert(),
+                      const SizedBox(height: 12),
+                      const _QuickActionsGrid(),
+                      const SizedBox(height: 20),
+                      const _TodayScheduleSection(),
+                      const SizedBox(height: 18),
+                      const _DueFeesAlert(),
                     ],
                   ),
                 ),
@@ -63,11 +51,11 @@ class DojoDashboardScreen extends StatelessWidget {
   }
 }
 
-class _HomeHeader extends StatelessWidget {
+class _HomeHeader extends ConsumerWidget {
   const _HomeHeader();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -80,7 +68,7 @@ class _HomeHeader extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      'Osu, Sensei',
+                      'Oss, Sensei',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.headlineSmall
@@ -101,7 +89,7 @@ class _HomeHeader extends StatelessWidget {
               ),
               const SizedBox(height: 5),
               Text(
-                'Shubham Dojo',
+                'The Shubham Dojo',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: DojoHomeColors.gold,
                   fontWeight: FontWeight.w900,
@@ -110,61 +98,85 @@ class _HomeHeader extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              DateTime.now().day.toString(),
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: DojoHomeColors.muted,
-                fontWeight: FontWeight.w900,
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: DojoHomeColors.card,
+                border: Border.all(color: DojoHomeColors.cardBorder),
+              ),
+              child: const Icon(
+                Icons.account_circle_outlined,
+                color: DojoHomeColors.gold,
+                size: 26,
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Today',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: DojoHomeColors.muted,
-                fontWeight: FontWeight.w700,
-              ),
+            const SizedBox(width: 8),
+            _LogoutButton(
+              onPressed: () async {
+                await ref.read(authControllerProvider.notifier).signOut();
+                ref.read(selectedNavIndexProvider.notifier).setIndex(0);
+                ref.read(selectedMoreIndexProvider.notifier).setIndex(0);
+                ref.read(appStageProvider.notifier).setStage(AppStage.login);
+              },
             ),
           ],
-        ),
-        const SizedBox(width: 12),
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: DojoHomeColors.card,
-            border: Border.all(color: DojoHomeColors.cardBorder),
-          ),
-          child: const Icon(
-            Icons.account_circle_outlined,
-            color: DojoHomeColors.gold,
-            size: 26,
-          ),
         ),
       ],
     );
   }
 }
 
-class _StatScroller extends StatelessWidget {
-  const _StatScroller();
+class _LogoutButton extends StatelessWidget {
+  const _LogoutButton({required this.onPressed});
+
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Logout',
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: IconButton(
+          onPressed: onPressed,
+          style: IconButton.styleFrom(
+            backgroundColor: DojoHomeColors.card,
+            foregroundColor: DojoHomeColors.red,
+            shape: const CircleBorder(
+              side: BorderSide(color: DojoHomeColors.cardBorder),
+            ),
+          ),
+          icon: const Icon(Icons.logout_rounded, size: 22),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatScroller extends ConsumerWidget {
+  const _StatScroller();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final trainingState = ref.watch(dojoTrainingControllerProvider);
+    final analytics = trainingState.asData?.value.analytics;
+    final stats = _statsFor(analytics);
+
     return SizedBox(
       height: 136,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
-        itemCount: _stats.length,
+        itemCount: stats.length,
         separatorBuilder: (context, index) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
-          final stat = _stats[index];
+          final stat = stats[index];
           return DojoStatCard(
             icon: stat.icon,
             value: stat.value,
@@ -178,11 +190,11 @@ class _StatScroller extends StatelessWidget {
   }
 }
 
-class _QuickActionsGrid extends StatelessWidget {
+class _QuickActionsGrid extends ConsumerWidget {
   const _QuickActionsGrid();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -201,17 +213,129 @@ class _QuickActionsGrid extends StatelessWidget {
           subtitle: action.subtitle,
           color: action.color,
           iconBackground: action.iconBackground,
+          onTap: () => _handleActionTap(ref, index),
         );
       },
     );
   }
+
+  void _handleActionTap(WidgetRef ref, int index) {
+    switch (index) {
+      case 0:
+        ref.read(selectedNavIndexProvider.notifier).setIndex(2);
+        ref.read(addStudentFormIntentProvider.notifier).requestOpen();
+        break;
+      case 1:
+        ref.read(selectedNavIndexProvider.notifier).setIndex(3);
+        break;
+      case 2:
+        ref.read(selectedNavIndexProvider.notifier).setIndex(4);
+        break;
+      default:
+        break;
+    }
+  }
 }
 
-class _DueFeesAlert extends StatelessWidget {
-  const _DueFeesAlert();
+class _TodayScheduleSection extends ConsumerWidget {
+  const _TodayScheduleSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final trainingState = ref.watch(dojoTrainingControllerProvider);
+    final todayBatches = trainingState.asData?.value.batches
+        .where((batch) => batch.days.contains(_batchDayIndex(DateTime.now())))
+        .toList();
+    todayBatches?.sort((left, right) {
+      final leftMinutes = left.startTime.hour * 60 + left.startTime.minute;
+      final rightMinutes = right.startTime.hour * 60 + right.startTime.minute;
+      return leftMinutes.compareTo(rightMinutes);
+    });
+    final batches = todayBatches ?? const <TrainingBatch>[];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DojoHomeSectionHeader(
+          title: 'Today at the Dojo',
+          trailing: trainingState.isLoading ? 'Loading' : '${batches.length}',
+        ),
+        const SizedBox(height: 12),
+        if (trainingState.hasError)
+          _HomeInfoCard(
+            icon: Icons.error_outline,
+            message: trainingState.error.toString(),
+          )
+        else if (trainingState.isLoading)
+          const _HomeInfoCard(
+            icon: Icons.hourglass_top_rounded,
+            message: 'Loading today schedule...',
+          )
+        else if (batches.isEmpty)
+          const _HomeInfoCard(
+            icon: Icons.event_busy_outlined,
+            message: 'No batches are scheduled today.',
+          )
+        else
+          for (final batch in batches.take(3)) ...[
+            DojoScheduleTile(
+              time: formatTimeOfDay(batch.startTime),
+              title: batch.name,
+              students: '${batch.studentCount} students',
+              highlight: batches.indexOf(batch) == 0,
+            ),
+            const SizedBox(height: 10),
+          ],
+      ],
+    );
+  }
+}
+
+class _HomeInfoCard extends StatelessWidget {
+  const _HomeInfoCard({required this.icon, required this.message});
+
+  final IconData icon;
+  final String message;
 
   @override
   Widget build(BuildContext context) {
+    return DojoHomeCard(
+      child: Row(
+        children: [
+          Icon(icon, color: DojoHomeColors.gold, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: DojoHomeColors.muted,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DueFeesAlert extends ConsumerWidget {
+  const _DueFeesAlert();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final feesDue = ref
+        .watch(dojoTrainingControllerProvider)
+        .asData
+        ?.value
+        .analytics
+        .feesDue;
+    final message = switch (feesDue) {
+      null => 'Loading pending dues...',
+      0 => 'No students have pending dues.',
+      _ => '$feesDue students have pending dues.',
+    };
+
     return DojoHomeCard(
       borderColor: DojoHomeColors.red.withValues(alpha: 0.58),
       padding: const EdgeInsets.all(14),
@@ -237,7 +361,7 @@ class _DueFeesAlert extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '8 students have pending dues this week.',
+                  message,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: DojoHomeColors.muted,
                     fontWeight: FontWeight.w700,
@@ -250,7 +374,8 @@ class _DueFeesAlert extends StatelessWidget {
           SizedBox(
             height: 38,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: () =>
+                  ref.read(selectedNavIndexProvider.notifier).setIndex(4),
               style: ElevatedButton.styleFrom(
                 backgroundColor: DojoHomeColors.red,
                 foregroundColor: DojoHomeColors.text,
@@ -268,34 +393,47 @@ class _DueFeesAlert extends StatelessWidget {
   }
 }
 
-const _stats = <_HomeStat>[
-  _HomeStat(
-    icon: Icons.groups_2_outlined,
-    value: '48',
-    label: 'Total Students',
-    accent: DojoHomeColors.gold,
-    badge: 'Students',
-  ),
-  _HomeStat(
-    icon: Icons.person_add_alt_1_outlined,
-    value: '42',
-    label: 'Active Students',
-    accent: DojoHomeColors.green,
-    badge: 'Live',
-  ),
-  _HomeStat(
-    icon: Icons.fact_check_outlined,
-    value: '35',
-    label: 'Today',
-    accent: DojoHomeColors.gold,
-  ),
-  _HomeStat(
-    icon: Icons.currency_rupee,
-    value: '8',
-    label: 'Fees Due',
-    accent: DojoHomeColors.red,
-  ),
-];
+List<_HomeStat> _statsFor(DojoHomeAnalytics? analytics) {
+  final totalStudents = analytics?.totalStudents;
+  final activeStudents = analytics?.activeStudents;
+  final todayAttendance = analytics?.todayAttendance;
+  final feesDue = analytics?.feesDue;
+
+  return [
+    _HomeStat(
+      icon: Icons.groups_2_outlined,
+      value: _statValue(totalStudents),
+      label: 'Total Students',
+      accent: DojoHomeColors.gold,
+      badge: 'Students',
+    ),
+    _HomeStat(
+      icon: Icons.person_add_alt_1_outlined,
+      value: _statValue(activeStudents),
+      label: 'Active Students',
+      accent: DojoHomeColors.green,
+      badge: 'Live',
+    ),
+    _HomeStat(
+      icon: Icons.fact_check_outlined,
+      value: _statValue(todayAttendance),
+      label: 'Today Present',
+      accent: DojoHomeColors.gold,
+    ),
+    _HomeStat(
+      icon: Icons.currency_rupee,
+      value: _statValue(feesDue),
+      label: 'Fees Due',
+      accent: DojoHomeColors.red,
+    ),
+  ];
+}
+
+String _statValue(int? value) => value == null ? '--' : '$value';
+
+int _batchDayIndex(DateTime date) {
+  return date.weekday == DateTime.sunday ? 0 : date.weekday;
+}
 
 const _actions = <_HomeAction>[
   _HomeAction(

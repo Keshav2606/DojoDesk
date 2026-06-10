@@ -29,6 +29,15 @@ class SelectedMoreIndexController extends Notifier<int> {
   }
 }
 
+class AddStudentFormIntentController extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void requestOpen() {
+    state += 1;
+  }
+}
+
 final appStageProvider = NotifierProvider<AppStageController, AppStage>(
   AppStageController.new,
 );
@@ -41,4 +50,9 @@ final selectedNavIndexProvider =
 final selectedMoreIndexProvider =
     NotifierProvider<SelectedMoreIndexController, int>(
       SelectedMoreIndexController.new,
+    );
+
+final addStudentFormIntentProvider =
+    NotifierProvider<AddStudentFormIntentController, int>(
+      AddStudentFormIntentController.new,
     );

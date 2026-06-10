@@ -3,31 +3,20 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../dashboard/widgets/dojo_home_widgets.dart';
 import '../../students/widgets/students_list_widgets.dart';
+import '../../training/models/training_models.dart';
 
 enum RollCallStatus { present, absent, late, excused }
 
-class AttendanceBatch {
-  const AttendanceBatch({
-    required this.name,
-    required this.time,
-    required this.students,
-    required this.focus,
-  });
-
-  final String name;
-  final String time;
-  final int students;
-  final String focus;
-}
-
 class RollCallStudent {
   const RollCallStudent({
+    required this.id,
     required this.name,
     required this.belt,
     required this.avatarColor,
     required this.status,
   });
 
+  final String id;
   final String name;
   final String belt;
   final Color avatarColor;
@@ -109,7 +98,7 @@ class BatchSelectionCard extends StatelessWidget {
     required this.onTap,
   });
 
-  final AttendanceBatch batch;
+  final TrainingBatch batch;
   final bool selected;
   final VoidCallback onTap;
 
@@ -145,7 +134,7 @@ class BatchSelectionCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    '${batch.time} • ${batch.focus}',
+                    '${batch.timeLabel} • ${batch.daysLabel}',
                     style: type.cardMeta.copyWith(color: DojoHomeColors.muted),
                   ),
                 ],
@@ -153,7 +142,7 @@ class BatchSelectionCard extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              '${batch.students}',
+              '${batch.studentCount}',
               style: type.cardTitle.copyWith(color: DojoHomeColors.gold),
             ),
           ],
@@ -164,46 +153,123 @@ class BatchSelectionCard extends StatelessWidget {
 }
 
 class DateSummaryCard extends StatelessWidget {
-  const DateSummaryCard({super.key});
+  const DateSummaryCard({
+    super.key,
+    required this.date,
+    required this.onTap,
+    this.isLoading = false,
+  });
+
+  final DateTime date;
+  final VoidCallback onTap;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).extension<DojoTypography>()!;
+    return InkWell(
+      onTap: isLoading ? null : onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: DojoHomeCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Attendance Date',
+                    style: type.cardMeta.copyWith(
+                      color: DojoHomeColors.text.withValues(alpha: 0.72),
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    _formatAttendanceDate(date),
+                    style: type.screenTitle.copyWith(
+                      color: DojoHomeColors.text,
+                      fontSize: 17,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            isLoading
+                ? const SizedBox(
+                    height: 24,
+                    width: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const GlowIcon(
+                    icon: Icons.calendar_month_outlined,
+                    color: DojoHomeColors.gold,
+                    background: DojoHomeColors.goldWash,
+                    size: 40,
+                  ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AttendanceScheduleHint extends StatelessWidget {
+  const AttendanceScheduleHint({super.key, required this.daysLabel});
+
+  final String daysLabel;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).extension<DojoTypography>()!;
     return DojoHomeCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Today',
-                  style: type.cardMeta.copyWith(
-                    color: DojoHomeColors.text.withValues(alpha: 0.72),
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Monday, 09 June 2026',
-                  style: type.screenTitle.copyWith(
-                    color: DojoHomeColors.text,
-                    fontSize: 17,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const GlowIcon(
-            icon: Icons.calendar_month_outlined,
+          const Icon(
+            Icons.event_available_outlined,
             color: DojoHomeColors.gold,
-            background: DojoHomeColors.goldWash,
-            size: 40,
+            size: 18,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Scheduled days: $daysLabel',
+              style: type.cardMeta.copyWith(color: DojoHomeColors.muted),
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+String _formatAttendanceDate(DateTime date) {
+  const weekdays = <int, String>{
+    DateTime.monday: 'Monday',
+    DateTime.tuesday: 'Tuesday',
+    DateTime.wednesday: 'Wednesday',
+    DateTime.thursday: 'Thursday',
+    DateTime.friday: 'Friday',
+    DateTime.saturday: 'Saturday',
+    DateTime.sunday: 'Sunday',
+  };
+  const months = <int, String>{
+    DateTime.january: 'January',
+    DateTime.february: 'February',
+    DateTime.march: 'March',
+    DateTime.april: 'April',
+    DateTime.may: 'May',
+    DateTime.june: 'June',
+    DateTime.july: 'July',
+    DateTime.august: 'August',
+    DateTime.september: 'September',
+    DateTime.october: 'October',
+    DateTime.november: 'November',
+    DateTime.december: 'December',
+  };
+
+  return '${weekdays[date.weekday]}, ${date.day.toString().padLeft(2, '0')} ${months[date.month]} ${date.year}';
 }
 
 class AttendanceSummaryCard extends StatelessWidget {
@@ -263,10 +329,12 @@ class RollCallStudentCard extends StatelessWidget {
     super.key,
     required this.student,
     required this.onStatusChanged,
+    this.readOnly = false,
   });
 
   final RollCallStudent student;
   final ValueChanged<RollCallStatus> onStatusChanged;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -304,7 +372,11 @@ class RollCallStudentCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          _StatusButtons(selected: student.status, onChanged: onStatusChanged),
+          _StatusButtons(
+            selected: student.status,
+            onChanged: onStatusChanged,
+            enabled: !readOnly,
+          ),
         ],
       ),
     );
@@ -312,10 +384,15 @@ class RollCallStudentCard extends StatelessWidget {
 }
 
 class _StatusButtons extends StatelessWidget {
-  const _StatusButtons({required this.selected, required this.onChanged});
+  const _StatusButtons({
+    required this.selected,
+    required this.onChanged,
+    required this.enabled,
+  });
 
   final RollCallStatus selected;
   final ValueChanged<RollCallStatus> onChanged;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -328,6 +405,7 @@ class _StatusButtons extends StatelessWidget {
           selected: selected == RollCallStatus.present,
           color: DojoHomeColors.green,
           onTap: onChanged,
+          enabled: enabled,
         ),
         const SizedBox(width: 5),
         _StatusButton(
@@ -336,6 +414,7 @@ class _StatusButtons extends StatelessWidget {
           selected: selected == RollCallStatus.absent,
           color: const Color(0xFFFF4A55),
           onTap: onChanged,
+          enabled: enabled,
         ),
         const SizedBox(width: 5),
         _StatusButton(
@@ -344,6 +423,7 @@ class _StatusButtons extends StatelessWidget {
           selected: selected == RollCallStatus.late,
           color: const Color(0xFFFFB300),
           onTap: onChanged,
+          enabled: enabled,
         ),
         const SizedBox(width: 5),
         _StatusButton(
@@ -353,6 +433,7 @@ class _StatusButtons extends StatelessWidget {
           color: DojoHomeColors.text.withValues(alpha: 0.66),
           selectedColor: const Color(0xFF4A4A4A),
           onTap: onChanged,
+          enabled: enabled,
         ),
       ],
     );
@@ -366,6 +447,7 @@ class _StatusButton extends StatelessWidget {
     required this.selected,
     required this.color,
     required this.onTap,
+    required this.enabled,
     this.selectedColor,
   });
 
@@ -375,13 +457,14 @@ class _StatusButton extends StatelessWidget {
   final Color color;
   final Color? selectedColor;
   final ValueChanged<RollCallStatus> onTap;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).extension<DojoTypography>()!;
     final fill = selected ? (selectedColor ?? color) : Colors.transparent;
     return InkWell(
-      onTap: () => onTap(status),
+      onTap: enabled ? () => onTap(status) : null,
       borderRadius: BorderRadius.circular(10),
       child: Container(
         width: 34,
@@ -391,13 +474,17 @@ class _StatusButton extends StatelessWidget {
           color: fill,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: selected ? fill : color.withValues(alpha: 0.58),
+            color: selected
+                ? fill
+                : color.withValues(alpha: enabled ? 0.58 : 0.25),
           ),
         ),
         child: Text(
           label,
           style: type.cardTitle.copyWith(
-            color: selected ? DojoHomeColors.text : color,
+            color: enabled
+                ? (selected ? DojoHomeColors.text : color)
+                : DojoHomeColors.muted.withValues(alpha: 0.6),
             fontSize: 13.5,
           ),
         ),

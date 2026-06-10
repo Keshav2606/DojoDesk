@@ -47,7 +47,16 @@ class FinanceHeader extends StatelessWidget {
 }
 
 class CollectionOverviewCard extends StatelessWidget {
-  const CollectionOverviewCard({super.key});
+  const CollectionOverviewCard({
+    super.key,
+    required this.collectedThisMonth,
+    required this.pendingDues,
+    required this.overdueAmount,
+  });
+
+  final String collectedThisMonth;
+  final String pendingDues;
+  final String overdueAmount;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +81,7 @@ class CollectionOverviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '₹38,500',
+            collectedThisMonth,
             style: type.screenTitle.copyWith(
               color: DojoHomeColors.green,
               fontSize: 23,
@@ -80,20 +89,20 @@ class CollectionOverviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Row(
-            children: const [
+            children: [
               Expanded(
                 child: FinanceMiniMetric(
                   label: 'Pending Dues',
-                  value: '₹12,400',
-                  color: Color(0xFFFFB22E),
+                  value: pendingDues,
+                  color: const Color(0xFFFFB22E),
                 ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: FinanceMiniMetric(
                   label: 'Overdue',
-                  value: '₹4,200',
-                  color: Color(0xFFFF4A3F),
+                  value: overdueAmount,
+                  color: const Color(0xFFFF4A3F),
                 ),
               ),
             ],
@@ -240,35 +249,119 @@ class FinanceActionCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.color,
+    required this.onTap,
   });
 
   final IconData icon;
   final String title;
   final Color color;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).extension<DojoTypography>()!;
-    return DojoHomeCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          GlowIcon(
-            icon: icon,
-            color: color,
-            background: color.withValues(alpha: 0.15),
-            size: 38,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: type.cardMeta.copyWith(
-              color: DojoHomeColors.text,
-              height: 1.22,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: DojoHomeCard(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            GlowIcon(
+              icon: icon,
+              color: color,
+              background: color.withValues(alpha: 0.15),
+              size: 38,
             ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: type.cardMeta.copyWith(
+                color: DojoHomeColors.text,
+                height: 1.22,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class DueFeeTile extends StatelessWidget {
+  const DueFeeTile({
+    super.key,
+    required this.name,
+    required this.kind,
+    required this.invoiceNo,
+    required this.amount,
+    required this.dueDate,
+    required this.isOverdue,
+    required this.onCollect,
+  });
+
+  final String name;
+  final String kind;
+  final String invoiceNo;
+  final String amount;
+  final String dueDate;
+  final bool isOverdue;
+  final VoidCallback onCollect;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).extension<DojoTypography>()!;
+    final accent = isOverdue ? DojoHomeColors.red : DojoHomeColors.gold;
+    return DojoHomeCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      borderColor: accent.withValues(alpha: isOverdue ? 0.54 : 0.28),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: type.cardTitle.copyWith(color: DojoHomeColors.text),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '$kind • $invoiceNo',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: type.cardMeta.copyWith(color: DojoHomeColors.muted),
+                ),
+                const SizedBox(height: 5),
+                Text(dueDate, style: type.cardMeta.copyWith(color: accent)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(amount, style: type.cardTitle.copyWith(color: accent)),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 32,
+                child: ElevatedButton(
+                  onPressed: onCollect,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: DojoHomeColors.red,
+                    foregroundColor: DojoHomeColors.text,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    textStyle: type.badge,
+                  ),
+                  child: const Text('Collect'),
+                ),
+              ),
+            ],
           ),
         ],
       ),

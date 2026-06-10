@@ -30,4 +30,3 @@ Additional Redirect URLs. Override it per environment with:
 ```sh
 --dart-define=SUPABASE_PASSWORD_RECOVERY_REDIRECT_URL=your.scheme://reset-password
 ```
-# DojoDesk

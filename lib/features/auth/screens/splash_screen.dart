@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/app_state.dart';
+import '../controllers/auth_controller.dart';
 import '../widgets/dojo_auth_branding.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -21,7 +22,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     super.initState();
     _navigationTimer = Timer(const Duration(milliseconds: 1100), () {
       if (mounted) {
-        ref.read(appStageProvider.notifier).setStage(AppStage.login);
+        final authState = ref.read(authControllerProvider);
+        ref
+            .read(appStageProvider.notifier)
+            .setStage(
+              authState.isAuthenticated ? AppStage.home : AppStage.login,
+            );
       }
     });
   }

@@ -225,7 +225,10 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> signOut() async {
-    await ref.read(authRepositoryProvider).signOut();
-    state = const AuthState.idle();
+    try {
+      await ref.read(authRepositoryProvider).signOut();
+    } finally {
+      state = const AuthState.idle();
+    }
   }
 }
