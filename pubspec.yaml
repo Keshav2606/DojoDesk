@@ -1,0 +1,31 @@
+name: dojo_desk_app
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.11.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.4
+  flutter_riverpod: ^3.3.1
+  rename: ^3.1.0
+  supabase_flutter: ^2.14.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/images/dojo-launcher-icon.png"
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
