@@ -15,4 +15,19 @@ flutter run \
 In VS Code, use the `DojoDesk (Supabase)` launch configuration and replace
 `REPLACE_WITH_SUPABASE_PUBLISHABLE_KEY` with the publishable key from the
 Supabase dashboard.
+
+## Supabase Password Recovery
+
+Forgot-password emails redirect back into the app with:
+
+```text
+com.dojodesk.app://reset-password
+```
+
+Add that URL to Supabase Dashboard -> Authentication -> URL Configuration ->
+Additional Redirect URLs. Override it per environment with:
+
+```sh
+--dart-define=SUPABASE_PASSWORD_RECOVERY_REDIRECT_URL=your.scheme://reset-password
+```
 # DojoDesk
