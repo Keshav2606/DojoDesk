@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/app_state.dart';
+import '../../academy/controllers/current_academy_controller.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../training/controllers/dojo_training_controller.dart';
 import '../../training/models/training_models.dart';
@@ -56,6 +57,8 @@ class _HomeHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final academyState = ref.watch(currentAcademyControllerProvider);
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -88,11 +91,29 @@ class _HomeHeader extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 5),
-              Text(
-                'The Shubham Dojo',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: DojoHomeColors.gold,
-                  fontWeight: FontWeight.w900,
+              academyState.when(
+                data: (academy) => Text(
+                  academy?.name ?? 'Your Dojo',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: DojoHomeColors.gold,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                loading: () => Text(
+                  'Loading dojo...',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: DojoHomeColors.muted,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                error: (_, _) => Text(
+                  'Academy unavailable',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: DojoHomeColors.red,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
@@ -101,20 +122,7 @@ class _HomeHeader extends ConsumerWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: DojoHomeColors.card,
-                border: Border.all(color: DojoHomeColors.cardBorder),
-              ),
-              child: const Icon(
-                Icons.account_circle_outlined,
-                color: DojoHomeColors.gold,
-                size: 26,
-              ),
-            ),
+            const _ProfileSettingsButton(),
             const SizedBox(width: 8),
             _LogoutButton(
               onPressed: () async {
@@ -127,6 +135,35 @@ class _HomeHeader extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _ProfileSettingsButton extends ConsumerWidget {
+  const _ProfileSettingsButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Tooltip(
+      message: 'Profile and settings',
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: IconButton(
+          onPressed: () {
+            ref.read(selectedMoreIndexProvider.notifier).setIndex(3);
+            ref.read(selectedNavIndexProvider.notifier).setIndex(7);
+          },
+          style: IconButton.styleFrom(
+            backgroundColor: DojoHomeColors.card,
+            foregroundColor: DojoHomeColors.gold,
+            shape: const CircleBorder(
+              side: BorderSide(color: DojoHomeColors.cardBorder),
+            ),
+          ),
+          icon: const Icon(Icons.account_circle_outlined, size: 26),
+        ),
+      ),
     );
   }
 }
@@ -222,14 +259,14 @@ class _QuickActionsGrid extends ConsumerWidget {
   void _handleActionTap(WidgetRef ref, int index) {
     switch (index) {
       case 0:
-        ref.read(selectedNavIndexProvider.notifier).setIndex(2);
+        ref.read(selectedNavIndexProvider.notifier).setIndex(1);
         ref.read(addStudentFormIntentProvider.notifier).requestOpen();
         break;
       case 1:
-        ref.read(selectedNavIndexProvider.notifier).setIndex(3);
+        ref.read(selectedNavIndexProvider.notifier).setIndex(2);
         break;
       case 2:
-        ref.read(selectedNavIndexProvider.notifier).setIndex(4);
+        ref.read(selectedNavIndexProvider.notifier).setIndex(3);
         break;
       default:
         break;
